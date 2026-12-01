@@ -82,10 +82,14 @@ button {
 }
 
 .app-header {
-  padding: 1.25rem clamp(1rem, 3vw, 2rem) 0.75rem;
+  padding: 1.25rem clamp(1rem, 3vw, 2rem) 0;
   display: grid;
   gap: 1rem;
   animation: rise 0.55s ease both;
+}
+
+.app-header__brand {
+  padding-bottom: 0.25rem;
 }
 
 .app-mark {
@@ -107,14 +111,66 @@ button {
   margin: 0;
 }
 
-/* Shared chrome: fixed dark rail so brand page themes never wash out labels */
-.brand-switcher {
+.app-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.65rem 0 0.75rem;
+  margin-inline: calc(-1 * clamp(1rem, 3vw, 2rem));
+  padding-inline: clamp(1rem, 3vw, 2rem);
+  background: color-mix(in srgb, var(--brand-bg) 88%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-border) 70%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.brand-switcher-wrap {
   --switcher-rail: #0f1419;
   --switcher-rail-edge: #2a3440;
   --switcher-label: #f4f6f8;
   --switcher-label-muted: #c2cad4;
   --switcher-chip: #1a222c;
   --switcher-chip-hover: #243040;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.brand-select-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.brand-select {
+  display: none;
+  width: 100%;
+  appearance: none;
+  border: 1px solid var(--switcher-rail-edge);
+  background: var(--switcher-rail)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23c2cad4' d='M1 1l5 5 5-5'/%3E%3C/svg%3E")
+    right 0.85rem center / 12px no-repeat;
+  color: var(--switcher-label);
+  border-radius: calc(var(--brand-radius) + 4px);
+  padding: 0.7rem 2.2rem 0.7rem 0.9rem;
+  font-family: var(--brand-font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.brand-select:focus-visible {
+  outline: 2px solid var(--switcher-label);
+  outline-offset: 2px;
+}
+
+/* Shared chrome: fixed dark rail so brand page themes never wash out labels */
+.brand-switcher {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -204,6 +260,12 @@ button {
   position: relative;
 }
 
+.module-nav__btn:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .module-nav__btn.is-active {
   color: var(--brand-ink);
 }
@@ -244,6 +306,30 @@ button {
   margin-bottom: 1.25rem;
 }
 
+.panel__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.35rem;
+}
+
+.panel__title-row .eyebrow {
+  margin: 0;
+}
+
+.storage-badge {
+  font-family: var(--brand-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.22rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brand-accent-alt) 55%, var(--brand-border));
+  background: color-mix(in srgb, var(--brand-accent-alt) 18%, transparent);
+  color: var(--brand-ink);
+}
+
 .eyebrow {
   font-family: var(--brand-font-mono);
   font-size: 0.72rem;
@@ -251,6 +337,12 @@ button {
   text-transform: uppercase;
   color: var(--brand-accent-alt);
   margin: 0 0 0.35rem;
+}
+
+.empty-state {
+  color: var(--brand-muted);
+  font-size: 0.95rem;
+  margin: 0.5rem 0 0;
 }
 
 .lede {
@@ -452,10 +544,27 @@ button {
 
 .creative-card {
   border: 1px solid var(--brand-border);
+  border-left-width: 4px;
   border-radius: var(--brand-radius);
   padding: 0.95rem;
   background: color-mix(in srgb, var(--brand-surface-alt) 55%, transparent);
   animation: rise 0.45s ease both;
+}
+
+.creative-card.status-draft {
+  border-left-color: color-mix(in srgb, var(--brand-muted) 80%, var(--brand-border));
+  background: color-mix(in srgb, var(--brand-surface-alt) 70%, transparent);
+}
+
+.creative-card.status-approved {
+  border-left-color: var(--brand-accent-alt);
+  background: color-mix(in srgb, var(--brand-accent-alt) 10%, var(--brand-surface));
+}
+
+.creative-card.status-live {
+  border-left-color: var(--brand-accent);
+  background: color-mix(in srgb, var(--brand-accent) 12%, var(--brand-surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-accent) 22%, transparent);
 }
 
 .creative-card__top {
@@ -463,10 +572,12 @@ button {
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-bottom: 0.55rem;
+  align-items: center;
 }
 
 .channel-tag,
-.group-tag {
+.group-tag,
+.status-pill {
   font-family: var(--brand-font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.06em;
@@ -481,6 +592,30 @@ button {
 
 .group-tag {
   background: color-mix(in srgb, var(--brand-accent-alt) 22%, transparent);
+}
+
+.status-pill {
+  margin-left: auto;
+  border: 1px solid transparent;
+}
+
+.status-pill--draft {
+  background: color-mix(in srgb, var(--brand-muted) 18%, transparent);
+  border-color: color-mix(in srgb, var(--brand-muted) 35%, transparent);
+  color: var(--brand-ink);
+}
+
+.status-pill--approved {
+  background: color-mix(in srgb, var(--brand-accent-alt) 24%, transparent);
+  border-color: color-mix(in srgb, var(--brand-accent-alt) 45%, transparent);
+  color: var(--brand-ink);
+}
+
+.status-pill--live {
+  background: color-mix(in srgb, var(--brand-accent) 28%, transparent);
+  border-color: color-mix(in srgb, var(--brand-accent) 50%, transparent);
+  color: var(--brand-ink);
+  font-weight: 700;
 }
 
 .creative-card h3 {
@@ -555,6 +690,32 @@ button {
   margin: 0 0 0.55rem;
 }
 
+.copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.copy-toast {
+  font-family: var(--brand-font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.45rem;
+  border-radius: 4px;
+  animation: rise 0.25s ease both;
+}
+
+.copy-toast.is-ok {
+  background: color-mix(in srgb, var(--brand-accent) 22%, transparent);
+  color: var(--brand-ink);
+}
+
+.copy-toast.is-error {
+  background: color-mix(in srgb, #c44d41 22%, transparent);
+  color: var(--brand-ink);
+}
+
 .utm-dl {
   display: grid;
   gap: 0.25rem;
@@ -579,6 +740,57 @@ button {
 .utm-dl dd {
   margin: 0;
   word-break: break-all;
+}
+
+.claims-progress {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+
+.claims-progress__meta {
+  margin-top: 0;
+  justify-content: space-between;
+}
+
+.claims-progress__pct {
+  font-family: var(--brand-font-mono);
+  font-size: 0.8rem;
+}
+
+.progress-bar {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-border) 80%, transparent);
+  overflow: hidden;
+}
+
+.progress-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--brand-accent-alt),
+    var(--brand-accent)
+  );
+  transition: width 0.28s ease;
+}
+
+.toggle-remaining {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  color: var(--brand-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-remaining input {
+  accent-color: var(--brand-accent);
+  width: 1rem;
+  height: 1rem;
 }
 
 .claims-list {
@@ -665,18 +877,27 @@ button {
 }
 
 @media (max-width: 640px) {
-  .brand-chip__name {
+  .brand-select {
+    display: block;
+  }
+
+  .brand-switcher {
     display: none;
   }
 
-  .brand-chip {
-    padding: 0.5rem 0.75rem;
+  .module-nav {
+    gap: 0.2rem;
   }
 
   .module-nav__btn {
-    flex: 1 1 auto;
+    flex: 1 1 calc(50% - 0.2rem);
     text-align: center;
-    padding-inline: 0.5rem;
-    font-size: 0.88rem;
+    padding: 0.55rem 0.35rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  .status-pill {
+    margin-left: 0;
   }
 }

@@ -18,8 +18,10 @@ export function Layout() {
           <h1>{brand.name}</h1>
           <p className="app-header__tag">{brand.tagline}</p>
         </div>
-        <BrandSwitcher />
-        <ModuleNav />
+        <div className="app-chrome">
+          <BrandSwitcher />
+          <ModuleNav />
+        </div>
       </header>
 
       <main className="app-main" key={`${brand.id}-${module}`}>

@@ -12,6 +12,27 @@ import { brands, getBrand, type Brand, type BrandId, type ModuleId } from '../da
 const BRAND_KEY = 'gmd-active-brand';
 const MODULE_KEY = 'gmd-active-module';
 
+const MODULES: ModuleId[] = ['overview', 'creatives', 'campaigns', 'claims'];
+
+/** Short aliases for shareable URLs (?brand=tpb). */
+const BRAND_ALIASES: Record<string, BrandId> = {
+  gsd: 'grand-strand-digital',
+  'grand-strand-digital': 'grand-strand-digital',
+  capitol: 'capitol-codesign',
+  'capitol-codesign': 'capitol-codesign',
+  wpb: 'web-palm-beaches',
+  'web-palm-beaches': 'web-palm-beaches',
+  tpb: 'tech-palm-beaches',
+  'tech-palm-beaches': 'tech-palm-beaches',
+};
+
+const BRAND_SHORT: Record<BrandId, string> = {
+  'grand-strand-digital': 'gsd',
+  'capitol-codesign': 'capitol',
+  'web-palm-beaches': 'wpb',
+  'tech-palm-beaches': 'tpb',
+};
+
 interface BrandContextValue {
   brand: Brand;
   brandId: BrandId;
@@ -22,6 +43,15 @@ interface BrandContextValue {
 }
 
 const BrandContext = createContext<BrandContextValue | null>(null);
+
+function isModule(value: string | null | undefined): value is ModuleId {
+  return !!value && MODULES.includes(value as ModuleId);
+}
+
+function parseBrandParam(value: string | null | undefined): BrandId | null {
+  if (!value) return null;
+  return BRAND_ALIASES[value.toLowerCase()] ?? null;
+}
 
 function readStoredBrand(): BrandId {
   try {
@@ -35,40 +65,97 @@ function readStoredBrand(): BrandId {
 
 function readStoredModule(): ModuleId {
   try {
-    const stored = localStorage.getItem(MODULE_KEY) as ModuleId | null;
-    if (
-      stored &&
-      ['overview', 'creatives', 'campaigns', 'claims'].includes(stored)
-    ) {
-      return stored;
-    }
+    const stored = localStorage.getItem(MODULE_KEY);
+    if (isModule(stored)) return stored;
   } catch {
     /* ignore */
   }
   return 'overview';
 }
 
+function readUrlSelection(): { brandId: BrandId | null; module: ModuleId | null } {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      brandId: parseBrandParam(params.get('brand')),
+      module: isModule(params.get('module')) ? (params.get('module') as ModuleId) : null,
+    };
+  } catch {
+    return { brandId: null, module: null };
+  }
+}
+
+function initialBrand(): BrandId {
+  return readUrlSelection().brandId ?? readStoredBrand();
+}
+
+function initialModule(): ModuleId {
+  return readUrlSelection().module ?? readStoredModule();
+}
+
+function writeUrl(brandId: BrandId, module: ModuleId, mode: 'push' | 'replace') {
+  const url = new URL(window.location.href);
+  url.searchParams.set('brand', BRAND_SHORT[brandId]);
+  url.searchParams.set('module', module);
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  if (mode === 'replace') {
+    window.history.replaceState({ brandId, module }, '', next);
+  } else {
+    window.history.pushState({ brandId, module }, '', next);
+  }
+}
+
+function persist(brandId: BrandId, module: ModuleId) {
+  try {
+    localStorage.setItem(BRAND_KEY, brandId);
+    localStorage.setItem(MODULE_KEY, module);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function BrandProvider({ children }: { children: ReactNode }) {
-  const [brandId, setBrandIdState] = useState<BrandId>(readStoredBrand);
-  const [module, setModuleState] = useState<ModuleId>(readStoredModule);
+  const [brandId, setBrandIdState] = useState<BrandId>(initialBrand);
+  const [module, setModuleState] = useState<ModuleId>(initialModule);
 
-  const setBrandId = useCallback((id: BrandId) => {
-    setBrandIdState(id);
-    try {
-      localStorage.setItem(BRAND_KEY, id);
-    } catch {
-      /* ignore */
+  // Seed URL from current selection when params are missing (localStorage fallback).
+  useEffect(() => {
+    const fromUrl = readUrlSelection();
+    if (!fromUrl.brandId || !fromUrl.module) {
+      writeUrl(initialBrand(), initialModule(), 'replace');
     }
   }, []);
 
-  const setModule = useCallback((id: ModuleId) => {
-    setModuleState(id);
-    try {
-      localStorage.setItem(MODULE_KEY, id);
-    } catch {
-      /* ignore */
-    }
+  useEffect(() => {
+    const onPopState = () => {
+      const fromUrl = readUrlSelection();
+      const nextBrand = fromUrl.brandId ?? readStoredBrand();
+      const nextModule = fromUrl.module ?? readStoredModule();
+      setBrandIdState(nextBrand);
+      setModuleState(nextModule);
+      persist(nextBrand, nextModule);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  const setBrandId = useCallback(
+    (id: BrandId) => {
+      setBrandIdState(id);
+      persist(id, module);
+      writeUrl(id, module, 'push');
+    },
+    [module],
+  );
+
+  const setModule = useCallback(
+    (id: ModuleId) => {
+      setModuleState(id);
+      persist(brandId, id);
+      writeUrl(brandId, id, 'push');
+    },
+    [brandId],
+  );
 
   const brand = useMemo(() => getBrand(brandId), [brandId]);
 

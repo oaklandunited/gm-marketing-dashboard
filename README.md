@@ -7,7 +7,7 @@ Multi-brand marketing ops SPA for:
 3. **Web Palm Beaches**
 4. **Tech Palm Beaches**
 
-Shared module layout (Overview · Creatives · Campaigns · Claims) with per-brand CSS variable themes. Creative status and claim checks persist in **browser localStorage only** (no durable server filesystem).
+Shared module layout (Overview · Creatives · Campaigns · Claims) with per-brand CSS variable themes. Creative status and claim checks persist in **browser localStorage only** (no durable server filesystem). Brand + module also sync to the URL (`?brand=tpb&module=creatives`) for deep links and browser back; short aliases: `gsd`, `capitol`, `wpb`, `tpb`.
 
 **Repo:** https://github.com/oaklandunited/gm-marketing-dashboard
 
@@ -61,7 +61,7 @@ See `.env.example`. Runtime needs only `PORT` (defaults to `3000`). No database.
 - **Required env:** `PORT` (optional locally; SiteGround provides it)
 - **Database:** none
 - **User data:** localStorage in the browser only
-- **Post-deploy smoke:** open `/` — brand switcher + Overview should render; switch brands and confirm theme/modules update
+- **Post-deploy smoke:** open `/` — brand switcher + Overview should render; switch brands and confirm theme/modules update; try `/?brand=tpb&module=creatives` and browser back
 
 ## Seed sources
 
