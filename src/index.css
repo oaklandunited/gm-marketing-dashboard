@@ -107,35 +107,67 @@ button {
   margin: 0;
 }
 
+/* Shared chrome: fixed dark rail so brand page themes never wash out labels */
 .brand-switcher {
+  --switcher-rail: #0f1419;
+  --switcher-rail-edge: #2a3440;
+  --switcher-label: #f4f6f8;
+  --switcher-label-muted: #c2cad4;
+  --switcher-chip: #1a222c;
+  --switcher-chip-hover: #243040;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border-radius: calc(var(--brand-radius) + 6px);
+  background: var(--switcher-rail);
+  border: 1px solid var(--switcher-rail-edge);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);
 }
 
 .brand-chip {
   appearance: none;
-  border: 1px solid color-mix(in srgb, var(--chip-primary, var(--brand-border)) 35%, transparent);
-  background: color-mix(in srgb, var(--chip-surface, var(--brand-surface)) 80%, transparent);
-  color: var(--brand-ink);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--switcher-label-muted);
   border-radius: 999px;
   padding: 0.45rem 0.85rem;
   display: inline-flex;
   align-items: baseline;
   gap: 0.45rem;
-  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .brand-chip:hover {
   transform: translateY(-1px);
-  border-color: var(--chip-accent, var(--brand-accent));
+  color: var(--switcher-label);
+  background: var(--switcher-chip-hover);
+  border-color: color-mix(in srgb, var(--chip-accent, #8ab4ff) 55%, transparent);
+}
+
+.brand-chip:focus-visible {
+  outline: 2px solid var(--switcher-label);
+  outline-offset: 2px;
 }
 
 .brand-chip.is-active {
-  background: var(--chip-primary, var(--brand-primary));
-  color: var(--chip-ink, #fff);
-  border-color: var(--chip-accent, var(--brand-accent));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chip-accent) 45%, transparent);
+  background: var(--switcher-chip);
+  color: var(--switcher-label);
+  border-color: var(--chip-accent, #3ddc97);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--chip-accent, #3ddc97) 35%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--chip-accent, #3ddc97) 40%, transparent);
+}
+
+.brand-chip.is-active .brand-chip__short {
+  /* Lighten brand accent so short labels stay WCAG-friendly on the dark rail */
+  color: color-mix(in srgb, var(--chip-accent, #3ddc97) 62%, #ffffff);
+  opacity: 1;
 }
 
 .brand-chip__short {
@@ -143,7 +175,7 @@ button {
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.85;
+  opacity: 0.95;
 }
 
 .brand-chip__name {
