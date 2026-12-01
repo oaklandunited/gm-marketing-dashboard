@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   buildUtmUrl,
   campaignsForBrand,
@@ -14,9 +14,27 @@ const CHANNEL_LABEL: Record<CampaignChannel, string> = {
 
 const COLUMNS: CampaignChannel[] = ['paid_search', 'paid_social', 'organic'];
 
+type CopyState = { id: string; ok: boolean } | null;
+
 export function CampaignBoard() {
   const { brand, brandId } = useBrandContext();
   const items = useMemo(() => campaignsForBrand(brandId), [brandId]);
+  const [copyState, setCopyState] = useState<CopyState>(null);
+
+  const copyUrl = async (id: string, full: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard unavailable');
+      }
+      await navigator.clipboard.writeText(full);
+      setCopyState({ id, ok: true });
+    } catch {
+      setCopyState({ id, ok: false });
+    }
+    window.setTimeout(() => {
+      setCopyState((prev) => (prev?.id === id ? null : prev));
+    }, 2200);
+  };
 
   return (
     <section className="panel campaigns" aria-labelledby="campaigns-title">
@@ -40,6 +58,7 @@ export function CampaignBoard() {
               <ul>
                 {column.map((c) => {
                   const full = buildUtmUrl(brand.overview.liveSite, c);
+                  const feedback = copyState?.id === c.id ? copyState : null;
                   return (
                     <li key={c.id} className="campaign-card">
                       <p className="campaign-card__name">{c.name}</p>
@@ -62,13 +81,24 @@ export function CampaignBoard() {
                           <dd>{c.landingPath}</dd>
                         </div>
                       </dl>
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--small"
-                        onClick={() => navigator.clipboard?.writeText(full)}
-                      >
-                        Copy UTM URL
-                      </button>
+                      <div className="copy-row">
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--small"
+                          onClick={() => void copyUrl(c.id, full)}
+                        >
+                          Copy UTM URL
+                        </button>
+                        {feedback ? (
+                          <span
+                            className={`copy-toast${feedback.ok ? ' is-ok' : ' is-error'}`}
+                            role="status"
+                            aria-live="polite"
+                          >
+                            {feedback.ok ? 'Copied ✓' : 'Copy failed'}
+                          </span>
+                        ) : null}
+                      </div>
                     </li>
                   );
                 })}
