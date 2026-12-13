@@ -4,7 +4,7 @@ export type BrandId =
   | 'web-palm-beaches'
   | 'tech-palm-beaches';
 
-export type ModuleId = 'overview' | 'creatives' | 'campaigns' | 'claims';
+export type ModuleId = 'overview' | 'creatives' | 'campaigns' | 'claims' | 'profile';
 
 export type CreativeChannel = 'paid_search' | 'paid_social' | 'organic';
 export type CreativeStatus = 'draft' | 'approved' | 'live';
