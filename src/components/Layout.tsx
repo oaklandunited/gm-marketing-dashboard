@@ -4,6 +4,7 @@ import { Overview } from './Overview';
 import { CreativesLibrary } from './CreativesLibrary';
 import { CampaignBoard } from './CampaignBoard';
 import { ClaimsChecklist } from './ClaimsChecklist';
+import { BusinessProfileEditor } from './BusinessProfileEditor';
 import { useBrandContext } from '../hooks/useBrandContext';
 
 export function Layout() {
@@ -29,12 +30,13 @@ export function Layout() {
         {module === 'creatives' ? <CreativesLibrary /> : null}
         {module === 'campaigns' ? <CampaignBoard /> : null}
         {module === 'claims' ? <ClaimsChecklist /> : null}
+        {module === 'profile' ? <BusinessProfileEditor /> : null}
       </main>
 
       <footer className="app-footer">
         <p>
-          Shared workflows · per-brand continuity · creative status in localStorage · SiteGround
-          Node SPA
+          Shared workflows · per-brand continuity · drafts in localStorage · business profile publish
+          via GitHub PR · SiteGround Node SPA
         </p>
       </footer>
     </div>

@@ -6,6 +6,7 @@ const MODULES: { id: ModuleId; label: string }[] = [
   { id: 'creatives', label: 'Creatives' },
   { id: 'campaigns', label: 'Campaigns' },
   { id: 'claims', label: 'Claims' },
+  { id: 'profile', label: 'Profile' },
 ];
 
 export function ModuleNav() {

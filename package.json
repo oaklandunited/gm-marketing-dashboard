@@ -11,7 +11,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "start": "node server.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test lib/**/*.test.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",

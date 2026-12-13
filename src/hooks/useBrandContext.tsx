@@ -12,7 +12,7 @@ import { brands, getBrand, type Brand, type BrandId, type ModuleId } from '../da
 const BRAND_KEY = 'gmd-active-brand';
 const MODULE_KEY = 'gmd-active-module';
 
-const MODULES: ModuleId[] = ['overview', 'creatives', 'campaigns', 'claims'];
+const MODULES: ModuleId[] = ['overview', 'creatives', 'campaigns', 'claims', 'profile'];
 
 /** Short aliases for shareable URLs (?brand=tpb). */
 const BRAND_ALIASES: Record<string, BrandId> = {

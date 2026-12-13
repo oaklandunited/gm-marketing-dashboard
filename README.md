@@ -7,32 +7,40 @@ Multi-brand marketing ops SPA for:
 3. **Web Palm Beaches**
 4. **Tech Palm Beaches**
 
-Shared module layout (Overview · Creatives · Campaigns · Claims) with per-brand CSS variable themes. Creative status and claim checks persist in **browser localStorage only** (no durable server filesystem). Brand + module also sync to the URL (`?brand=tpb&module=creatives`) for deep links and browser back; short aliases: `gsd`, `capitol`, `wpb`, `tpb`.
+Shared module layout (Overview · Creatives · Campaigns · Claims · **Profile**) with per-brand CSS variable themes. Creative status, claim checks, and business-profile **drafts** persist in **browser localStorage only** (no durable server filesystem). Brand + module also sync to the URL (`?brand=tpb&module=profile`) for deep links and browser back; short aliases: `gsd`, `capitol`, `wpb`, `tpb`.
+
+**Business profile:** edit NAP, GBP URL, awards, permissioned reviews, and client names per brand, then **Publish to site** opens a GitHub PR that updates `data/business-profile.json` on that brand’s site repo (values stay in served HTML/schema via a later per-site template PR — not a client fetch).
 
 **Repo:** https://github.com/oaklandunited/gm-marketing-dashboard
 
 ## Stack
 
 - Vite + React + TypeScript SPA
-- Express `server.js` serves `dist` with SPA fallback
+- Express `server.js` serves `dist` with SPA fallback + `/api/business-profile/*`
 - Node `>=20`, npm, root `package.json` + `package-lock.json`
 
 ## Scripts
 
 | Script | Purpose |
 |--------|---------|
-| `npm run dev` | Vite dev server |
+| `npm run dev` | Vite dev server (proxies `/api` → `:3000`) |
 | `npm run build` | Typecheck + production build → `dist/` |
-| `npm start` | `node server.js` — serves `dist` on `PORT` |
+| `npm start` | `node server.js` — API + `dist` on `PORT` |
+| `npm test` | Node test runner for shared profile/publish helpers |
+| `npm run preview` | Vite preview of `dist` |
 
 ## Local verify
 
 ```bash
 npm ci
+npm test
 npm run build
 PORT=3000 npm start
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/
+curl -s http://127.0.0.1:3000/api/health
 ```
+
+For publish locally, set `GITHUB_TOKEN` (and optional `DASHBOARD_PUBLISH_SECRET`) in the environment before `npm start`. Run Vite (`npm run dev`) in another terminal if you want HMR; keep `npm start` up for the API proxy target.
 
 ## SiteGround settings (Site Tools → Node.js → Deployment Options)
 
@@ -45,11 +53,21 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/
 | Build command | `npm run build` |
 | Start command | `npm start` (runs `node server.js`) |
 | Output directory | `dist` (build artifact; Express serves it) |
-| Environment variables | `PORT` (injected by SiteGround) |
+| Environment variables | `PORT` (injected) · `GITHUB_TOKEN` · optional `DASHBOARD_PUBLISH_SECRET` · optional repo overrides |
 
 ## Environment
 
-See `.env.example`. Runtime needs only `PORT` (defaults to `3000`). No database. No WebSockets or cron.
+See `.env.example`.
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `PORT` | SiteGround provides | Listen port |
+| `GITHUB_TOKEN` | For Publish to site | GitHub API PAT |
+| `DASHBOARD_PUBLISH_SECRET` | Recommended | Gate publish API |
+| `GITHUB_REPO_*` | Optional | Override site `owner/name` |
+| `GITHUB_DEFAULT_BRANCH` | Optional | Default `main` |
+
+Never commit secrets. Auth stays founder-URL access (no login UI); publish is server-side only.
 
 ## DEPLOY HANDOVER
 
@@ -58,11 +76,11 @@ See `.env.example`. Runtime needs only `PORT` (defaults to `3000`). No database.
 - **Build:** `npm run build`
 - **Start:** `node server.js` via `npm start`
 - **Listen:** `process.env.PORT || 3000` on `0.0.0.0`
-- **Required env:** `PORT` (optional locally; SiteGround provides it)
+- **Required env:** `PORT` (optional locally); for Profile publish: `GITHUB_TOKEN`; recommended `DASHBOARD_PUBLISH_SECRET`
 - **Database:** none
-- **User data:** localStorage in the browser only
-- **Post-deploy smoke:** open `/` — brand switcher + Overview should render; switch brands and confirm theme/modules update; try `/?brand=tpb&module=creatives` and browser back
+- **User data:** localStorage drafts in the browser; published facts live in each site repo’s `data/business-profile.json` via PR
+- **Post-deploy smoke:** open `/` — brand switcher + Overview; `/?brand=wpb&module=profile` — profile form; `GET /api/health` returns `githubConfigured`
 
 ## Seed sources
 
-Brand briefs and creative packs from the Project library were compiled into `src/data/`.
+Brand briefs and creative packs from the Project library were compiled into `src/data/`. Business profile seeds use known public contact/geo from those briefs; GBP, street confirmation, awards, reviews, and client permissions are owner-filled.
