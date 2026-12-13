@@ -16,7 +16,10 @@ app.use(express.json({ limit: '1mb' }));
 function requirePublishSecret(req, res, next) {
   const expected = process.env.DASHBOARD_PUBLISH_SECRET;
   if (!expected) {
-    next();
+    res.status(503).json({
+      error:
+        'DASHBOARD_PUBLISH_SECRET is not configured. Set it in SiteGround Node.js env before publishing.',
+    });
     return;
   }
   const provided = req.get('X-Publish-Secret') || '';
@@ -31,7 +34,8 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     githubConfigured: Boolean(process.env.GITHUB_TOKEN),
-    publishSecretRequired: Boolean(process.env.DASHBOARD_PUBLISH_SECRET),
+    publishSecretConfigured: Boolean(process.env.DASHBOARD_PUBLISH_SECRET),
+    publishReady: Boolean(process.env.GITHUB_TOKEN && process.env.DASHBOARD_PUBLISH_SECRET),
   });
 });
 

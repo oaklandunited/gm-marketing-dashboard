@@ -36,11 +36,16 @@ npm ci
 npm test
 npm run build
 PORT=3000 npm start
+```
+
+In a **second terminal** (while the server stays up):
+
+```bash
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/
 curl -s http://127.0.0.1:3000/api/health
 ```
 
-For publish locally, set `GITHUB_TOKEN` (and optional `DASHBOARD_PUBLISH_SECRET`) in the environment before `npm start`. Run Vite (`npm run dev`) in another terminal if you want HMR; keep `npm start` up for the API proxy target.
+For publish locally, set both `GITHUB_TOKEN` and `DASHBOARD_PUBLISH_SECRET` before `npm start`. Run Vite (`npm run dev`) in another terminal if you want HMR; keep `npm start` up for the API proxy target.
 
 ## SiteGround settings (Site Tools → Node.js → Deployment Options)
 
@@ -53,7 +58,7 @@ For publish locally, set `GITHUB_TOKEN` (and optional `DASHBOARD_PUBLISH_SECRET`
 | Build command | `npm run build` |
 | Start command | `npm start` (runs `node server.js`) |
 | Output directory | `dist` (build artifact; Express serves it) |
-| Environment variables | `PORT` (injected) · `GITHUB_TOKEN` · optional `DASHBOARD_PUBLISH_SECRET` · optional repo overrides |
+| Environment variables | `PORT` (injected) · `GITHUB_TOKEN` · `DASHBOARD_PUBLISH_SECRET` · optional repo overrides |
 
 ## Environment
 
@@ -63,11 +68,11 @@ See `.env.example`.
 |----------|----------|---------|
 | `PORT` | SiteGround provides | Listen port |
 | `GITHUB_TOKEN` | For Publish to site | GitHub API PAT |
-| `DASHBOARD_PUBLISH_SECRET` | Recommended | Gate publish API |
+| `DASHBOARD_PUBLISH_SECRET` | For Publish to site | Shared secret; UI sends `X-Publish-Secret` (fail closed if unset) |
 | `GITHUB_REPO_*` | Optional | Override site `owner/name` |
 | `GITHUB_DEFAULT_BRANCH` | Optional | Default `main` |
 
-Never commit secrets. Auth stays founder-URL access (no login UI); publish is server-side only.
+Never commit secrets. Auth stays founder-URL access (no login UI); publish is server-side only and requires both env vars.
 
 ## DEPLOY HANDOVER
 
@@ -76,10 +81,10 @@ Never commit secrets. Auth stays founder-URL access (no login UI); publish is se
 - **Build:** `npm run build`
 - **Start:** `node server.js` via `npm start`
 - **Listen:** `process.env.PORT || 3000` on `0.0.0.0`
-- **Required env:** `PORT` (optional locally); for Profile publish: `GITHUB_TOKEN`; recommended `DASHBOARD_PUBLISH_SECRET`
+- **Required env:** `PORT` (optional locally); for Profile publish: `GITHUB_TOKEN` **and** `DASHBOARD_PUBLISH_SECRET`
 - **Database:** none
-- **User data:** localStorage drafts in the browser; published facts live in each site repo’s `data/business-profile.json` via PR
-- **Post-deploy smoke:** open `/` — brand switcher + Overview; `/?brand=wpb&module=profile` — profile form; `GET /api/health` returns `githubConfigured`
+- **User data:** localStorage drafts in the browser (per-brand keys); published facts live in each site repo’s `data/business-profile.json` via PR
+- **Post-deploy smoke:** open `/` — brand switcher + Overview; `/?brand=wpb&module=profile` — profile form; `GET /api/health` shows `publishReady: true` when both publish env vars are set
 
 ## Seed sources
 

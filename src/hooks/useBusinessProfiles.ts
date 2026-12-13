@@ -1,29 +1,49 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BrandId } from '../data';
 import { seedProfileFor } from '../data/businessProfiles';
-import type { BusinessProfile } from '../lib/businessProfile';
+import type { BusinessProfile, LastPublish } from '../lib/businessProfile';
 
-const STORAGE_KEY = 'gmd-business-profiles';
+const STORAGE_PREFIX = 'gmd-business-profile:';
+const LEGACY_MAP_KEY = 'gmd-business-profiles';
 const SECRET_KEY = 'gmd-publish-secret';
 
-type ProfileMap = Partial<Record<BrandId, BusinessProfile>>;
+function brandKey(brandId: BrandId): string {
+  return `${STORAGE_PREFIX}${brandId}`;
+}
 
-function loadMap(): ProfileMap {
+function migrateLegacyIfNeeded(brandId: BrandId): BusinessProfile | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as ProfileMap;
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    const raw = localStorage.getItem(LEGACY_MAP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Record<BrandId, BusinessProfile>>;
+    const legacy = parsed?.[brandId];
+    if (!legacy || typeof legacy !== 'object') return null;
+    localStorage.setItem(brandKey(brandId), JSON.stringify(legacy));
+    return legacy;
   } catch {
-    return {};
+    return null;
   }
 }
 
-function saveMap(map: ProfileMap) {
+function loadBrand(brandId: BrandId): BusinessProfile | null {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    const raw = localStorage.getItem(brandKey(brandId));
+    if (raw) {
+      const parsed = JSON.parse(raw) as BusinessProfile;
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    }
+    return migrateLegacyIfNeeded(brandId);
   } catch {
-    /* ignore quota */
+    return null;
+  }
+}
+
+function persistBrand(brandId: BrandId, profile: BusinessProfile): boolean {
+  try {
+    localStorage.setItem(brandKey(brandId), JSON.stringify(profile));
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -45,65 +65,111 @@ export function savePublishSecret(secret: string) {
 }
 
 export function useBusinessProfiles(brandId: BrandId) {
-  const [map, setMap] = useState<ProfileMap>(() => loadMap());
+  const [profile, setProfileState] = useState<BusinessProfile>(
+    () => loadBrand(brandId) ?? seedProfileFor(brandId),
+  );
   const [dirty, setDirty] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const revisionRef = useRef(0);
+  const publishedRevisionRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setMap(loadMap());
+    setProfileState(loadBrand(brandId) ?? seedProfileFor(brandId));
     setDirty(false);
-  }, []);
-
-  const profile: BusinessProfile = map[brandId] ?? seedProfileFor(brandId);
+    setSaveError(null);
+    revisionRef.current = 0;
+    publishedRevisionRef.current = null;
+  }, [brandId]);
 
   const setProfile = useCallback(
     (next: BusinessProfile | ((prev: BusinessProfile) => BusinessProfile)) => {
-      setMap((prev) => {
-        const current = prev[brandId] ?? seedProfileFor(brandId);
+      setProfileState((current) => {
         const resolved = typeof next === 'function' ? next(current) : next;
         const updated: BusinessProfile = {
           ...resolved,
           brandId,
           updatedAt: new Date().toISOString(),
         };
-        const nextMap = { ...prev, [brandId]: updated };
-        saveMap(nextMap);
-        return nextMap;
+        revisionRef.current += 1;
+        const ok = persistBrand(brandId, updated);
+        if (!ok) {
+          setSaveError('Could not save draft to browser storage (quota or privacy mode).');
+        } else {
+          setSaveError(null);
+        }
+        return updated;
       });
       setDirty(true);
     },
     [brandId],
   );
 
-  const saveDraft = useCallback(() => {
-    setMap((prev) => {
-      const current = prev[brandId] ?? seedProfileFor(brandId);
-      const nextMap = {
-        ...prev,
-        [brandId]: { ...current, updatedAt: new Date().toISOString() },
-      };
-      saveMap(nextMap);
-      return nextMap;
-    });
+  const saveDraft = useCallback((): boolean => {
+    const updated: BusinessProfile = {
+      ...profile,
+      brandId,
+      updatedAt: new Date().toISOString(),
+    };
+    const ok = persistBrand(brandId, updated);
+    if (!ok) {
+      setSaveError('Could not save draft to browser storage (quota or privacy mode).');
+      return false;
+    }
+    setProfileState(updated);
     setDirty(false);
-  }, [brandId]);
+    setSaveError(null);
+    return true;
+  }, [brandId, profile]);
 
   const resetToSeed = useCallback(() => {
-    setMap((prev) => {
-      const nextMap = { ...prev, [brandId]: seedProfileFor(brandId) };
-      saveMap(nextMap);
-      return nextMap;
-    });
+    const seeded = seedProfileFor(brandId);
+    const ok = persistBrand(brandId, seeded);
+    if (!ok) {
+      setSaveError('Could not reset draft in browser storage.');
+      return false;
+    }
+    setProfileState(seeded);
     setDirty(false);
+    setSaveError(null);
+    revisionRef.current += 1;
+    return true;
   }, [brandId]);
+
+  const beginPublish = useCallback(() => {
+    publishedRevisionRef.current = revisionRef.current;
+  }, []);
 
   const applyPublished = useCallback(
     (published: BusinessProfile) => {
-      setMap((prev) => {
-        const nextMap = { ...prev, [brandId]: published };
-        saveMap(nextMap);
-        return nextMap;
-      });
+      const submittedAt = publishedRevisionRef.current;
+      const newerEdits =
+        submittedAt != null && revisionRef.current !== submittedAt;
+
+      if (newerEdits) {
+        setProfileState((current) => {
+          const merged: BusinessProfile = {
+            ...current,
+            version: published.version,
+            publishedAt: published.publishedAt,
+            lastPublish: published.lastPublish
+              ? ({ ...published.lastPublish } as LastPublish)
+              : null,
+          };
+          persistBrand(brandId, merged);
+          return merged;
+        });
+        setDirty(true);
+        return;
+      }
+
+      const ok = persistBrand(brandId, published);
+      if (!ok) {
+        setSaveError('Published, but could not update local draft storage.');
+        return;
+      }
+      setProfileState(published);
       setDirty(false);
+      setSaveError(null);
     },
     [brandId],
   );
@@ -113,8 +179,10 @@ export function useBusinessProfiles(brandId: BrandId) {
     setProfile,
     saveDraft,
     resetToSeed,
+    beginPublish,
     applyPublished,
     dirty,
-    setDirty,
+    saveError,
+    setSaveError,
   };
 }

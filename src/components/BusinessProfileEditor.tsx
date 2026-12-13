@@ -21,10 +21,20 @@ type PublishState =
 
 export function BusinessProfileEditor() {
   const { brand, brandId } = useBrandContext();
-  const { profile, setProfile, saveDraft, resetToSeed, applyPublished, dirty } =
-    useBusinessProfiles(brandId);
+  const {
+    profile,
+    setProfile,
+    saveDraft,
+    resetToSeed,
+    beginPublish,
+    applyPublished,
+    dirty,
+    saveError,
+    setSaveError,
+  } = useBusinessProfiles(brandId);
   const [secret, setSecret] = useState(() => loadPublishSecret());
   const [publishState, setPublishState] = useState<PublishState>({ status: 'idle' });
+  const publishing = publishState.status === 'publishing';
 
   const validation = useMemo(() => validateBusinessProfile(profile), [profile]);
   const unpermissionedReviews = profile.reviews.filter((r) => !r.permissionGranted).length;
@@ -43,15 +53,26 @@ export function BusinessProfileEditor() {
 
   async function onPublish(e: FormEvent) {
     e.preventDefault();
+    if (publishing) return;
     savePublishSecret(secret);
+    if (!secret.trim()) {
+      setPublishState({
+        status: 'error',
+        message: 'Publish secret is required (must match DASHBOARD_PUBLISH_SECRET).',
+      });
+      return;
+    }
     if (!validation.ok) {
       setPublishState({ status: 'error', message: validation.errors.join('; ') });
       return;
     }
+    beginPublish();
     setPublishState({ status: 'publishing' });
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (secret.trim()) headers['X-Publish-Secret'] = secret.trim();
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'X-Publish-Secret': secret.trim(),
+      };
       const res = await fetch('/api/business-profile/publish', {
         method: 'POST',
         headers,
@@ -91,6 +112,11 @@ export function BusinessProfileEditor() {
           render in HTML and JSON-LD (no client-side fetch for SEO).
         </p>
         {dirty ? <p className="profile-banner profile-banner--warn">Unsaved draft changes</p> : null}
+        {saveError ? (
+          <p className="profile-banner profile-banner--err" role="alert">
+            {saveError}
+          </p>
+        ) : null}
         {profile.lastPublish?.prUrl ? (
           <p className="meta">
             Last publish:{' '}
@@ -474,12 +500,14 @@ export function BusinessProfileEditor() {
         <fieldset className="profile-fieldset">
           <legend>Publish</legend>
           <label className="field">
-            <span>Publish secret (session only — required if DASHBOARD_PUBLISH_SECRET is set)</span>
+            <span>Publish secret (session only — must match DASHBOARD_PUBLISH_SECRET)</span>
             <input
               type="password"
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
               autoComplete="off"
+              required
+              disabled={publishing}
             />
           </label>
           {!validation.ok ? (
@@ -506,9 +534,15 @@ export function BusinessProfileEditor() {
             <button
               type="button"
               className="btn btn--secondary"
+              disabled={publishing}
               onClick={() => {
-                saveDraft();
-                setPublishState({ status: 'idle' });
+                const ok = saveDraft();
+                if (ok) {
+                  setSaveError(null);
+                  if (publishState.status !== 'publishing') {
+                    setPublishState({ status: 'idle' });
+                  }
+                }
               }}
             >
               Save draft
@@ -516,9 +550,11 @@ export function BusinessProfileEditor() {
             <button
               type="button"
               className="btn btn--ghost"
+              disabled={publishing}
               onClick={() => {
-                resetToSeed();
-                setPublishState({ status: 'idle' });
+                if (resetToSeed()) {
+                  setPublishState({ status: 'idle' });
+                }
               }}
             >
               Reset to seed
@@ -526,9 +562,9 @@ export function BusinessProfileEditor() {
             <button
               type="submit"
               className="btn btn--primary"
-              disabled={!validation.ok || publishState.status === 'publishing'}
+              disabled={!validation.ok || publishing || !secret.trim()}
             >
-              {publishState.status === 'publishing' ? 'Publishing…' : 'Publish to site'}
+              {publishing ? 'Publishing…' : 'Publish to site'}
             </button>
           </div>
         </fieldset>
