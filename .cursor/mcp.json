@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "zernio": {
+      "url": "https://mcp.zernio.com/v2/mcp"
+    }
+  }
+}
